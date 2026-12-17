@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#EEEDF1" />
+    <script>
+      /* apply the saved theme before first paint so there is no colour flash */
+      try {
+        var t = localStorage.getItem("mgi-theme");
+        document.documentElement.setAttribute("data-theme", t === "fluenta" ? "fluenta" : "ember");
+      } catch (e) {}
+    </script>
+    <meta
+      name="description"
+      content="MGI Strategy — daily forex, stock, and commodity trade setups with entry, stop-loss, and take-profit levels, tracked through to a graded outcome."
+    />
+
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <title>MGI Strategy</title>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    
+  </body>
+</html>
