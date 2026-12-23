@@ -6,6 +6,7 @@ import {
   Share2,
   FileText,
   EyeOff,
+  Crosshair,
   Calendar,
   TrendingUp,
   TrendingDown,
@@ -19,7 +20,9 @@ import { sendIdeaToReport } from "./TradersReportService";
 import useNewsRadar from "../../hooks/useNewsRadar";
 import { LEVEL_STYLE, prettyTime } from "../../utils/newsRisk";
 
-function TradersIdeaTable({ ideas = [], onEdit, onDelete, onChange }) {
+function TradersIdeaTable({ ideas = [], onEdit, onDelete, onChange, onTrade, trades = [] }) {
+  const entryCount = (id) => trades.filter((t) => String(t.idea_id) === String(id)).length;
+
   const handleSendToReport = async (item) => {
     const msg =
       `Send ${item.pair} (${item.date}) to the Weekly Report?\n\n` +
@@ -271,6 +274,14 @@ function TradersIdeaTable({ ideas = [], onEdit, onDelete, onChange }) {
                   <td className="px-4 py-3 text-center">
                     <div className="flex justify-center gap-1">
                       <button
+                        onClick={() => onTrade(item)}
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-pill px-3 py-1.5 text-xs font-bold text-pillink"
+                        title="Take a trade on a funded or personal account"
+                      >
+                        <Crosshair size={14} /> Trade
+                        {entryCount(item.id) > 0 && <span>· {entryCount(item.id)}</span>}
+                      </button>
+                      <button
                         onClick={() => onEdit(item)}
                         className="p-2 text-amber-600 hover:bg-amber-100 rounded-full"
                         title="Edit"
@@ -383,6 +394,16 @@ function TradersIdeaTable({ ideas = [], onEdit, onDelete, onChange }) {
                       ))}
                     </div>
                   )}
+                </div>
+
+                <div className="px-4 pb-3">
+                  <button
+                    onClick={() => onTrade(item)}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-pill py-3 text-sm font-bold text-pillink"
+                  >
+                    <Crosshair size={16} /> Trade this idea
+                    {entryCount(item.id) > 0 && <span>· {entryCount(item.id)} taken</span>}
+                  </button>
                 </div>
 
                 {/* actions */}

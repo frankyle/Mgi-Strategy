@@ -1,4 +1,6 @@
 // dashboardStats.js
+import { netOf, isOpen } from "../features/trading/riskRules";
+//
 // Small, defensive helpers for the dashboard's top metric cards. Kept
 // separate from PersonalAccount/FundedAccount's own tradeStats files since
 // those assume every trade has a signal set — here we combine both books
@@ -20,13 +22,14 @@ export function combineTrades(personalTrades = [], fundedTrades = []) {
 }
 
 export function calcNetProfit(trades) {
-  return trades.reduce((sum, t) => sum + ((+t.gain_usd || 0) - (+t.risk_usd || 0)), 0);
+  return trades.reduce((sum, t) => sum + netOf(t), 0);
 }
 
 export function calcWinRate(trades) {
-  if (!trades.length) return 0;
-  const wins = trades.filter((t) => (+t.gain_usd || 0) > (+t.risk_usd || 0)).length;
-  return Math.round((wins / trades.length) * 100);
+  const closed = trades.filter((t) => !isOpen(t));
+  if (!closed.length) return 0;
+  const wins = closed.filter((t) => netOf(t) > 0).length;
+  return Math.round((wins / closed.length) * 100);
 }
 
 export function tradesForMonth(trades, offsetMonths = 0) {
@@ -71,7 +74,7 @@ export function weeklyCumulativePnl(trades, weeks = 8) {
     if (Number.isNaN(d.getTime())) return;
     for (let i = buckets.length - 1; i >= 0; i -= 1) {
       if (d >= buckets[i].start) {
-        buckets[i].weekly += (+t.gain_usd || 0) - (+t.risk_usd || 0);
+        buckets[i].weekly += netOf(t);
         break;
       }
     }

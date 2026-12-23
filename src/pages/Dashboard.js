@@ -10,8 +10,7 @@ import GradeSetupCard from "../components/dashboard/GradeSetupCard";
 import PerformanceCard from "../components/dashboard/PerformanceCard";
 import RecentTradeIdeas from "../components/dashboard/RecentTradeIdeas";
 import { getSetups } from "./SetupMatchGrader/SetupMatchGraderService";
-import { getTrades as getPersonalTrades } from "./PersonalAccount/PersonalAccountService";
-import { getTrades as getFundedTrades } from "./FundedAccount/FundedTradeService";
+import { loadBook } from "../features/trading/tradingService";
 import { getWatchlistPairs } from "./SetupMatchGrader/pairWatchlist";
 import {
   combineTrades,
@@ -38,17 +37,16 @@ const Dashboard = () => {
       const name = user?.user_metadata?.full_name || user?.email || "";
       setFirstName(name.split(" ")[0].split("@")[0]);
 
-      const [setupsRes, personalRes, fundedRes] = await Promise.all([
+      const [setupsRes, book] = await Promise.all([
         getSetups(),
-        getPersonalTrades(),
-        getFundedTrades(),
+        loadBook(),
       ]);
 
       setSetups(setupsRes.success ? setupsRes.data : []);
       setTrades(
         combineTrades(
-          personalRes.success ? personalRes.data : [],
-          fundedRes.success ? fundedRes.data : []
+          book.trades.filter((t) => t.type === "personal"),
+          book.trades.filter((t) => t.type === "funded")
         )
       );
       setLoading(false);
