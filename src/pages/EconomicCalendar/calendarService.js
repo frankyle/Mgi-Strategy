@@ -223,10 +223,15 @@ export async function checkDatabase() {
 
 // Quietly refresh this week's news in the background, at most every 30 minutes
 // (Forex Factory limits how often the feed can be hit).
+// Callers that arrive while a sync is running wait for it, so nobody reads the
+// calendar before it has been saved.
 let lastAutoSync = 0;
-export async function ensureFreshCalendar() {
+let syncing = Promise.resolve();
+export function ensureFreshCalendar() {
   const now = Date.now();
-  if (now - lastAutoSync < 30 * 60 * 1000) return;
-  lastAutoSync = now;
-  await syncFromForexFactory("this");
+  if (now - lastAutoSync >= 30 * 60 * 1000) {
+    lastAutoSync = now;
+    syncing = syncFromForexFactory("this");
+  }
+  return syncing;
 }

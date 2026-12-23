@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Upload, X, Calendar, DollarSign, BarChart2 } from 'lucide-react'; 
 import JournalSection, { normalizeJournal } from "./JournalSection";
+import IdeaPositions from "../../features/trading/IdeaPositions";
 import NewsRiskBanner from "../../components/news/NewsRiskBanner";
 
 // Array defining the days and their corresponding keys
@@ -157,6 +158,13 @@ function TradersIdeaForm({ initialData, onSubmit, onClose }) {
         <BarChart2 className="inline-block mr-2 sm:mr-3 text-blue-600" size={24} />
         {initialData ? "Edit Weekly Trading Idea" : "New Weekly Trading Idea"}
       </h2>
+
+      {/* Trades taken from this idea (needs a saved idea) */}
+      {initialData ? (
+        <IdeaPositions idea={initialData} />
+      ) : (
+        <p className="text-center text-sm text-muted">Save the idea first, then you can take a trade from it.</p>
+      )}
 
       {/* Primary Inputs */}
       {/* Uses smaller gap on mobile */}

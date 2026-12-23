@@ -124,3 +124,20 @@ Colours live in one place: the CSS variables at the top of `src/index.css`
 4. "SAFE TO TRADE" only appears for a day that was synced/checked; otherwise it says NO DATA.
 
 On localhost, `src/setupProxy.js` serves the `/api` functions. Times are Tanzania time (EAT).
+
+## Trading accounts and idea-linked trades
+
+1. Run `supabase/trading_accounts_migration.sql` in Supabase > SQL Editor (once).
+2. **Funded / Personal Account** pages: create an account with its size.
+3. **Traders Ideas**: press **Trade**, pick funded or personal, then the account, entry, stop loss and risk.
+4. Entry 2 opens only while entry 1 is open, after you confirm it is in profit. It shares the stop loss.
+
+Risk limits are in `src/features/trading/riskRules.js`: funded 0.5% per entry and 1% per idea;
+personal $20 → $1, $50 → $2, $100 → $4, $200 and above → $10 (accounts up to $1000).
+
+Entry price, stop loss and take profit are optional. The entry box is filled with the current market
+price by `api/price.js` (gold/silver: xaus.com; everything else: Yahoo Finance's unofficial chart feed).
+These are indicative prices and can differ from your broker.
+
+A new entry is locked while red news for the pair is still to come today (or the day was never
+checked) until you switch on "Trade before the news". That choice is written into the trade's notes.

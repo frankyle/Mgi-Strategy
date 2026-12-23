@@ -11,6 +11,7 @@ const express = require("express");
 const routes = {
   "/api/economic-calendar": "../api/economic-calendar.js",
   "/api/analyze-setup": "../api/analyze-setup.js",
+  "/api/price": "../api/price.js",
 };
 
 module.exports = function setupProxy(app) {

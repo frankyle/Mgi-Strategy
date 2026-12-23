@@ -8,12 +8,17 @@ import {
 
 import TradersIdeaModal from "./TradersIdeaModal";
 import TradersIdeaTable from "./TradersIdeaTable";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
+import useBook from "../../features/trading/useBook";
+import TradeTicket from "../../features/trading/TradeTicket";
+import { syncIdeaToTrades } from "../../features/trading/tradingService";
 
 function TradersIdea() {
   const [ideas, setIdeas] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editIdea, setEditIdea] = useState(null);
+  const [tradeIdea, setTradeIdea] = useState(null);
+  const book = useBook();
 
   // Load ideas on mount
   useEffect(() => {
@@ -29,6 +34,11 @@ function TradersIdea() {
     }
 
     setIdeas(response.data || []);
+  };
+
+  const openTicket = (idea) => {
+    if (book.error) return toast.error(book.error);
+    setTradeIdea(idea);
   };
 
   // ADD NEW IDEA
@@ -55,6 +65,13 @@ function TradersIdea() {
       return;
     }
 
+    const saved = response.data[0];
+    if (saved.pair !== editIdea.pair || saved.signal !== editIdea.signal) {
+      const synced = await syncIdeaToTrades(editIdea.id, saved);
+      if (synced.success) book.reload();
+      else toast.error(`Idea saved, but linked trades were not updated: ${synced.error.message}`);
+    }
+
     toast.success("Idea updated successfully!");
     setEditIdea(null);
     setModalOpen(false);
@@ -78,8 +95,6 @@ function TradersIdea() {
 
   return (
     <div className="p-1 sm:p-6 max-w-6xl mx-auto space-y-5 sm:space-y-8 animate-fadeIn">
-      <Toaster position="top-center" />
-
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
@@ -107,6 +122,8 @@ function TradersIdea() {
           }}
           onDelete={handleDelete}
           onChange={loadIdeas}
+          onTrade={openTicket}
+          trades={book.trades}
         />
       
 
@@ -131,6 +148,21 @@ function TradersIdea() {
           onClose={() => {
             setModalOpen(false);
             setEditIdea(null);
+            book.reload();
+          }}
+        />
+      )}
+
+      {tradeIdea && (
+        <TradeTicket
+          idea={tradeIdea}
+          accounts={book.accounts}
+          trades={book.trades}
+          onAccountsChanged={book.reload}
+          onClose={() => setTradeIdea(null)}
+          onSaved={() => {
+            setTradeIdea(null);
+            book.reload();
           }}
         />
       )}
