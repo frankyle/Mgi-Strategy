@@ -5,6 +5,8 @@ import toast from "react-hot-toast";
 import { CheckCircle2, Plus, RefreshCw } from "lucide-react";
 import AccountForm from "./AccountForm";
 import NewsGate from "./NewsGate";
+import FactorChecklist from "./FactorChecklist";
+import { factorSummary } from "./factors";
 import useNewsRadar from "../../hooks/useNewsRadar";
 import { fetchPrice } from "./priceService";
 import { Chip, Field, Modal, inputCls } from "./ui";
@@ -13,6 +15,7 @@ import {
   rewardFor, round2, validateEntry,
 } from "./riskRules";
 import { saveTrade } from "./tradingService";
+import { OPEN_FROM, OPEN_UNTIL, withinTradingHours } from "./tradingHours";
 
 const today = () => {
   const d = new Date();
@@ -28,6 +31,9 @@ export default function TradeTicket({ idea, trade, accounts, trades, initialAcco
   );
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  // starts from what was saved on the idea; confirmed again before entering
+  const [factors, setFactors] = useState(idea?.journal?.factors);
+  const [factorsChecked, setFactorsChecked] = useState(false);
   const [form, setForm] = useState({
     date: trade?.date || today(),
     pair: trade?.pair || idea?.pair || "",
@@ -76,6 +82,15 @@ export default function TradeTicket({ idea, trade, accounts, trades, initialAcco
   if (radar.error) news = { ...news, level: "nodata", title: "NO NEWS DATA", detail: "The news calendar could not be read." };
   const newsPending = checksNews && !!symbol && newsLocks(news.level);
   const newsBlocked = checksNews && (radar.loading || (newsPending && !acceptNews));
+
+  // ---- time lock: same scope as the news lock, with no override ----
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 15000);
+    return () => clearInterval(id);
+  }, []);
+  const hoursMessage = `New trades are only allowed from ${OPEN_FROM} to ${OPEN_UNTIL} (East Africa Time).`;
+  const timeBlocked = checksNews && !withinTradingHours();
 
   const account = accounts.find((a) => a.id === accountId && a.type === type) || null;
   const ideaId = trade ? trade.idea_id : idea?.id;
@@ -127,7 +142,9 @@ export default function TradeTicket({ idea, trade, accounts, trades, initialAcco
   };
 
   const submit = async () => {
+    if (checksNews && !withinTradingHours()) return toast.error(hoursMessage);
     if (errors.length) return toast.error(errors[0]);
+    if (!trade && !factorsChecked) return toast.error("Confirm the entry factors first.");
     if (newsBlocked) return toast.error("Red news is not out yet. Wait, or switch on the risk button.");
     const event = news.events.find((e) => e.status !== "done" && e.status !== "settling");
     const flag =
@@ -158,7 +175,7 @@ export default function TradeTicket({ idea, trade, accounts, trades, initialAcco
         gain_pips: trade?.gain_pips || 0,
         status: view.status,
         pnl_usd: pnl,
-        notes: (flag + view.notes).trim() || null,
+        notes: ((trade ? "" : factorSummary(factors)) + flag + view.notes).trim() || null,
       },
       trade?.id
     );
@@ -190,14 +207,18 @@ export default function TradeTicket({ idea, trade, accounts, trades, initialAcco
           <button
             type="button"
             onClick={submit}
-            disabled={busy || !account || full || newsBlocked}
+            disabled={busy || !account || full || newsBlocked || timeBlocked}
             className="rounded-full bg-pill px-6 py-2.5 text-sm font-bold text-pillink disabled:opacity-40"
           >
-            {trade ? "Save changes" : newsBlocked ? (radar.loading ? "Checking news…" : "Locked: news") : "Enter trade"}
+            {trade ? "Save changes" : timeBlocked ? "Locked: time" : newsBlocked ? (radar.loading ? "Checking news…" : "Locked: news") : "Enter trade"}
           </button>
         </>
       }
     >
+      {timeBlocked && (
+        <p className="rounded-2xl bg-short/10 px-4 py-3 text-sm font-semibold text-short">{hoursMessage}</p>
+      )}
+
       {/* 1. account type */}
       <div className="grid grid-cols-2 gap-1 rounded-full bg-panel2 p-1">
         {["funded", "personal"].map((t) => (
@@ -282,6 +303,22 @@ export default function TradeTicket({ idea, trade, accounts, trades, initialAcco
               accepted={acceptNews}
               onChange={setAcceptNews}
             />
+          )}
+
+          {!trade && (
+            <>
+              <FactorChecklist
+                value={factors}
+                onChange={(v) => {
+                  setFactors(v);
+                  setFactorsChecked(false);
+                }}
+              />
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-tint p-4 text-sm font-semibold text-ink">
+                <input type="checkbox" className="mt-0.5 h-5 w-5" checked={factorsChecked} onChange={(e) => setFactorsChecked(e.target.checked)} />
+                <span>I checked these factors on the chart.</span>
+              </label>
+            </>
           )}
 
           {isAddOn && (

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Upload, X, Calendar, DollarSign, BarChart2 } from 'lucide-react'; 
 import JournalSection, { normalizeJournal } from "./JournalSection";
 import IdeaPositions from "../../features/trading/IdeaPositions";
+import FactorChecklist from "../../features/trading/FactorChecklist";
 import NewsRiskBanner from "../../components/news/NewsRiskBanner";
 
 // Array defining the days and their corresponding keys
@@ -236,6 +237,14 @@ function TradersIdeaForm({ initialData, onSubmit, onClose }) {
           ))}
         </div>
       </div>
+
+      <FactorChecklist
+        value={form.journal.factors}
+        onChange={(factors) => setForm((prev) => ({ ...prev, journal: { ...prev.journal, factors } }))}
+        images={DAY_FIELDS.map((d) => form[d.key]).filter(Boolean)}
+        pair={form.pair}
+        signal={form.signal}
+      />
 
       {/* Journal: trading rules and review */}
       <JournalSection
